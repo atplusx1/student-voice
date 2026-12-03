@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"create-codes":"node create-student-codes.cjs"},"dependencies":{"firebase-admin":"^13.0.2"}}
