@@ -79,6 +79,19 @@ document.querySelector("#survey-form").addEventListener("submit",async e=>{
  }catch(err){
   if(btn)btn.disabled=false;
   console.error("Survey submission failed:",err);
-  msg.textContent=en?"This code is invalid, expired, or already used. Please contact the study administrator.":"رقم الدخول غير صالح أو مستخدم من قبل. تواصل مع مسؤول الدراسة للحصول على رقم جديد.";
+  const errCode=String(err?.code||"");
+  if(errCode==="PERMISSION_DENIED"||errCode==="database/permission-denied"){
+   msg.textContent=en
+    ?"Firebase rejected saving the response. The administrator must check the published Realtime Database rules. Do not try another code yet."
+    :"رفض Firebase حفظ الإجابات. يجب على مسؤول الدراسة مراجعة قواعد Realtime Database المنشورة. لا تستخدم رقمًا آخر الآن.";
+  }else if(errCode==="auth/admin-restricted-operation"||errCode==="auth/operation-not-allowed"){
+   msg.textContent=en
+    ?"The temporary anonymous session was rejected by Firebase. Check that Anonymous sign-in is enabled."
+    :"Firebase رفض جلسة المشاركة المؤقتة. راجع تفعيل تسجيل الدخول المجهول (Anonymous).";
+  }else{
+   msg.textContent=en
+    ?"The response could not be saved due to a technical error ("+(errCode||err?.message||"unknown")+"). Please contact the study administrator."
+    :"تعذر حفظ الإجابات بسبب خطأ تقني ("+(errCode||err?.message||"غير معروف")+"). تواصل مع مسؤول الدراسة.";
+  }
  }
 });
