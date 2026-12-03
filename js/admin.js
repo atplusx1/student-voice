@@ -42,8 +42,15 @@ function render(data){
  }
  const usedCodes=new Set(allResponses.map(x=>x.code||x.id));
  const codeList=document.querySelector("#codes-list");
- codeList.textContent=Object.keys(allCodes).map(c=>c+" — "+(usedCodes.has(c)?"مستخدم":"متاح")).join("\n")||"لم يتم إنشاء أرقام دخول بعد.";
+ const availableCodes=Object.keys(allCodes).filter(code=>allCodes[code]===true&&!usedCodes.has(code));
+ codeList.textContent=availableCodes.map(code=>code+" — متاح").join("\n")||"لا توجد أرقام دخول متاحة حاليًا.";
  codeList.style.whiteSpace="pre-wrap";
+ const expiredList=document.querySelector("#expired-codes-list");
+ if(expiredList){
+  const expired=[...usedCodes];
+  expiredList.textContent=expired.map(code=>code+" — غير صالح (تم استخدامه بالفعل)").join("\n")||"لا توجد كوبونات منتهية حتى الآن.";
+  expiredList.style.whiteSpace="pre-wrap";
+ }
  document.querySelector(".notice").textContent="البيانات مباشرة من Firebase Realtime Database.";
 }
 async function loadDashboard(){
