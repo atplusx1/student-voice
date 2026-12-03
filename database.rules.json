@@ -14,78 +14,21 @@
       ".read": "auth != null && auth.uid === 'iX8hMcDO48f17w2etuHU15Ckt6t1'",
       "$code": {
         ".write": "auth != null && auth.token.firebase.sign_in_provider === 'anonymous' && $code.matches(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/) && root.child('accessCodes').child($code).val() === true && !data.exists()",
-        ".validate": "newData.hasChildren(['code','answers','submittedAt','surveyVersion']) && newData.numChildren() === 4",
+        ".validate": "newData.hasChildren(['code','answers','submittedAt','surveyVersion'])",
+        "$other": {
+          ".validate": false
+        },
         "code": {
           ".validate": "newData.val() === $code"
         },
         "answers": {
-          ".validate": "newData.hasChildren(['q1','q2','q3','q4','q5','q6','q7','q8','q9','q10','q11','q12','q13','q14','q15','q16','q17','q18','q19','q20']) && newData.numChildren() === 20",
+          ".validate": "newData.hasChildren(['q1','q2','q3','q4','q5','q6','q7','q8','q9','q10','q11','q12','q13','q14','q15','q16','q17','q18','q19','q20'])",
+          "$other": {
+            ".validate": false
+          },
           "q1": {
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q2": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q3": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q4": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q5": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q6": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q7": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q8": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q9": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q10": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q11": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q12": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q13": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q14": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q15": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q16": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q17": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q18": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q19": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
-          },
-          "q20": {
-            ".validate": "newData.isString() && newData.val().length <= 700"
           }
-        },
-        "submittedAt": {
-          ".validate": "newData.isNumber()"
-        },
-        "surveyVersion": {
-          ".validate": "newData.val() === '2026-2027-v1'"
         }
       }
     }
