@@ -5,13 +5,14 @@ import {getDatabase,ref,get} from "https://www.gstatic.com/firebasejs/11.0.2/fir
 
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);
 const form=document.querySelector("#access-form"),msg=document.querySelector("#access-message");
+if(!form||!msg){console.error("STUDENT VOICE: access form or message element is missing.");throw new Error("صفحة الدخول غير مكتملة؛ أعد تحميل الصفحة.");}
 const say=(ar,en)=>{msg.textContent=document.documentElement.lang==="en"?en:ar;};
 
 form.addEventListener("submit",async e=>{
  e.preventDefault();
  const code=document.querySelector("#access-code").value.trim().toUpperCase();
  if(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(code)){say("رقم الدخول يجب أن يتكون من 20 حرفًا/رقمًا. راجع الرمز الذي استلمته.","The access code must contain exactly 20 valid characters.");return;}
- const btn=form.querySelector("button");btn.disabled=true;
+ const btn=form.querySelector("button");if(btn)btn.disabled=true;
  say("جارٍ التحقق من رقم الدخول…","Checking access code…");
  try{
   // Students use temporary anonymous Firebase authentication; no student account is created.
@@ -42,6 +43,6 @@ form.addEventListener("submit",async e=>{
    en+="Technical error ("+(codeErr||err?.message||"UNKNOWN_ERROR")+"). Check the browser console for details.";
   }
   say(ar,en);
-  btn.disabled=false;
+  if(btn)btn.disabled=false;
  }
 });
