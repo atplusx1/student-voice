@@ -64,6 +64,7 @@ gateForm.addEventListener("submit",e=>{
  if(currentUser?.uid===ADMIN_UID){showDashboard();loadDashboard();}
  else showLogin();
 });
+await signOut(auth); // Require fresh email/password authentication on every dashboard visit.
 onAuthStateChanged(auth,async user=>{
  currentUser=user;
  if(!gatePassed()){showGate();return;}
