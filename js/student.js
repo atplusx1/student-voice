@@ -11,7 +11,7 @@ form.addEventListener("submit",async e=>{
  e.preventDefault();
  const code=document.querySelector("#access-code").value.trim().toUpperCase();
  if(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(code)){say("رقم الدخول يجب أن يتكون من 20 حرفًا/رقمًا. راجع الرمز الذي استلمته.","The access code must contain exactly 20 valid characters.");return;}
- const btn=form.querySelector('button[type="submit"]');btn.disabled=true;
+ const btn=form.querySelector("button");btn.disabled=true;
  say("جارٍ التحقق من رقم الدخول…","Checking access code…");
  try{
   // Students use temporary anonymous Firebase authentication; no student account is created.
