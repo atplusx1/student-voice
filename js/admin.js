@@ -76,8 +76,8 @@ onAuthStateChanged(auth,async user=>{
  }
  if(user){
   showDashboard();
-  document.querySelector("#generate-codes").disabled=false;
-  document.querySelector("#download-codes").disabled=false;
+  const generateButton=document.querySelector("#generate-codes");if(generateButton)generateButton.disabled=false;
+  const downloadButton=document.querySelector("#download-codes");if(downloadButton)downloadButton.disabled=false;
   await loadDashboard();
  }else showLogin();
 });
@@ -107,7 +107,7 @@ document.querySelector("#generate-codes").addEventListener("click",async()=>{
   document.querySelector("#codes-message").textContent="تم إنشاء "+fresh.length+" رقم دخول وحفظها في Firebase. نزّل القائمة ووزّع كل رقم على طالب واحد.";
   await loadDashboard();
  }catch(e){document.querySelector("#codes-message").textContent="فشل إنشاء الأرقام. تأكد من نشر قواعد Firebase الصحيحة.";}
- btn.disabled=false;
+ if(btn)btn.disabled=false;
 });
 document.querySelector("#download-codes").addEventListener("click",()=>{
  if(!currentUser||currentUser.uid!==ADMIN_UID||!gatePassed())return;
