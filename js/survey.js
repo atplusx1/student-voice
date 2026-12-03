@@ -1,4 +1,10 @@
-import {apiBaseUrl} from "./config.js";
+import {firebaseConfig} from "./config.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {getDatabase,ref,set,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);
+let signedUser=null;
+onAuthStateChanged(auth,user=>{signedUser=user;if(!user)location.replace("student.html");});
 const qs=[
 ["هل تعرف الدور الأساسي للاتحادات الطلابية داخل المدرسة؟","Do you understand the main role of student unions at school?",["أعرفه جيدًا","لدي معرفة متوسطة","سمعت عنها فقط","لا أعرف"],["Very well","To some extent","I have only heard of them","Not at all"]],
 ["هل سبق لك المشاركة في نشاط نظمه اتحاد الطلاب؟","Have you ever participated in an activity organized by the student union?",["نعم، أكثر من مرة","نعم، مرة واحدة","لا، لكن أرغب","لا"],["Yes, more than once","Yes, once","No, but I would like to","No"]],
@@ -32,4 +38,27 @@ function render(){
 function progress(){let n=0;qs.forEach((q,i)=>{const name="q"+(i+1);if(document.querySelector('input[name="'+name+'"]:checked')||(document.querySelector('[name="'+name+'"]')?.value||"").trim())n++;});const en=document.documentElement.lang==="en";document.querySelector("#progress-count").textContent=en?n+" of 20 questions":n+" من 20 سؤالًا";document.querySelector("#progress-bar").style.width=(n/20*100)+"%";}
 window.addEventListener("sv-language-change",render);render();
 document.querySelector("#clear-answers").addEventListener("click",()=>{document.querySelector("#survey-form").reset();progress();document.querySelector("#survey-message").textContent=document.documentElement.lang==="en"?"Answers cleared from this page.":"تم مسح الإجابات من هذه الصفحة."});
-document.querySelector("#survey-form").addEventListener("submit",async e=>{e.preventDefault();const msg=document.querySelector("#survey-message"),token=sessionStorage.getItem("sv_session"),en=document.documentElement.lang==="en";if(!token){msg.textContent=en?"Your participation session is missing. Return to the access page and verify again.":"جلسة المشاركة غير موجودة. ارجع لصفحة الدخول وأعد التحقق.";return;}if(!apiBaseUrl){msg.textContent=en?"Secure submission is not configured yet. No answers were sent or saved.":"خدمة الحفظ الآمنة لم تُجهز بعد. لم يتم إرسال أو حفظ أي إجابة.";return;}const answers={};qs.forEach((q,i)=>{const name="q"+(i+1),picked=document.querySelector('input[name="'+name+'"]:checked')?.value;let value=picked||document.querySelector('[name="'+name+'"]')?.value||"";if(en&&picked){const j=q[3].indexOf(picked);if(j>=0)value=q[2][j];}answers[name]=value;});msg.textContent=en?"Submitting…":"جارٍ إرسال الإجابات…";try{const r=await fetch(apiBaseUrl+"/student/submit",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({answers,surveyVersion:"2026-2027-v1"})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.message||"Submission failed.");sessionStorage.removeItem("sv_session");msg.textContent=en?"Thank you. Your response has been received.":"شكرًا لمشاركتك. تم استلام إجاباتك.";}catch(err){msg.textContent=err.message|| (en?"An error occurred.":"حدث خطأ أثناء الإرسال.");}});
+document.querySelector("#survey-form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const msg=document.querySelector("#survey-message"),en=document.documentElement.lang==="en";
+ if(!signedUser){msg.textContent=en?"Verify your access code first.":"تحقق من رمز المشاركة أولًا.";return;}
+ const answers={};
+ for(let i=0;i<20;i++){
+  const name="q"+(i+1),picked=document.querySelector('input[name="'+name+'"]:checked')?.value;
+  let value=picked||document.querySelector('[name="'+name+'"]')?.value||"";
+  if(i<19&&!value){msg.textContent=en?"Please answer questions 1–19.":"يرجى الإجابة عن الأسئلة من 1 إلى 19.";return;}
+  if(en&&picked){const j=qs[i][3].indexOf(picked);if(j>=0)value=qs[i][2][j];}
+  answers[name]=value;
+ }
+ const btn=document.querySelector('#survey-form button[type="submit"]');btn.disabled=true;
+ msg.textContent=en?"Submitting…":"جارٍ الإرسال…";
+ try{
+  await set(ref(db,"responses/"+signedUser.uid),{answers,submittedAt:serverTimestamp(),surveyVersion:"2026-2027-v1"});
+  msg.textContent=en?"Response received. This account cannot submit again.":"تم استلام المشاركة. لا يمكن لهذا الحساب الإرسال مرة أخرى.";
+  document.querySelectorAll("#survey-form input,#survey-form textarea,#survey-form button").forEach(x=>x.disabled=true);
+  await signOut(auth);
+ }catch(err){
+  btn.disabled=false;
+  msg.textContent=en?"Submission denied. This account may already have submitted.":"تم رفض الإرسال. ربما أرسل هذا الحساب مشاركته بالفعل.";
+ }
+});
