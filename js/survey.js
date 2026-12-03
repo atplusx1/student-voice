@@ -1,10 +1,12 @@
 import {firebaseConfig} from "./config.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {getAuth,onAuthStateChanged,signOut,signInAnonymously} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {getDatabase,ref,set,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);
 let signedUser=null;
-onAuthStateChanged(auth,user=>{signedUser=user;if(!user)location.replace("student.html");});
+const studentCode=sessionStorage.getItem("sv_access_code")||"";
+onAuthStateChanged(auth,user=>{if(user?.isAnonymous){signedUser=user;}else if(!user){signInAnonymously(auth).catch(()=>location.replace("student.html"));}else{signOut(auth);location.replace("student.html");}});
+if(!/^[A-Z2-9]{20}$/.test(studentCode))location.replace("student.html");
 const qs=[
 ["هل تعرف الدور الأساسي للاتحادات الطلابية داخل المدرسة؟","Do you understand the main role of student unions at school?",["أعرفه جيدًا","لدي معرفة متوسطة","سمعت عنها فقط","لا أعرف"],["Very well","To some extent","I have only heard of them","Not at all"]],
 ["هل سبق لك المشاركة في نشاط نظمه اتحاد الطلاب؟","Have you ever participated in an activity organized by the student union?",["نعم، أكثر من مرة","نعم، مرة واحدة","لا، لكن أرغب","لا"],["Yes, more than once","Yes, once","No, but I would like to","No"]],
@@ -41,7 +43,7 @@ document.querySelector("#clear-answers").addEventListener("click",()=>{document.
 document.querySelector("#survey-form").addEventListener("submit",async e=>{
  e.preventDefault();
  const msg=document.querySelector("#survey-message"),en=document.documentElement.lang==="en";
- if(!signedUser){msg.textContent=en?"Verify your access code first.":"تحقق من رمز المشاركة أولًا.";return;}
+ if(!signedUser){msg.textContent=en?"Please wait while access is verified.":"انتظر لحظة حتى يتم التحقق من الدخول.";return;}
  const answers={};
  for(let i=0;i<20;i++){
   const name="q"+(i+1),picked=document.querySelector('input[name="'+name+'"]:checked')?.value;
@@ -53,10 +55,11 @@ document.querySelector("#survey-form").addEventListener("submit",async e=>{
  const btn=document.querySelector('#survey-form button[type="submit"]');btn.disabled=true;
  msg.textContent=en?"Submitting…":"جارٍ الإرسال…";
  try{
-  await set(ref(db,"responses/"+signedUser.uid),{answers,submittedAt:serverTimestamp(),surveyVersion:"2026-2027-v1"});
-  msg.textContent=en?"Response received. This account cannot submit again.":"تم استلام المشاركة. لا يمكن لهذا الحساب الإرسال مرة أخرى.";
+  await set(ref(db,"responses/"+studentCode),{code:studentCode,answers,submittedAt:serverTimestamp(),surveyVersion:"2026-2027-v1"});
+  msg.textContent=en?"Response received. This access code can only be used once.":"تم استلام إجابتك بنجاح. رقم الدخول ده اتستخدم ومش هيقبل إرسال مرة تانية.";
   document.querySelectorAll("#survey-form input,#survey-form textarea,#survey-form button").forEach(x=>x.disabled=true);
   await signOut(auth);
+  sessionStorage.removeItem("sv_access_code");
  }catch(err){
   btn.disabled=false;
   msg.textContent=en?"Submission denied. This account may already have submitted.":"تم رفض الإرسال. ربما أرسل هذا الحساب مشاركته بالفعل.";
