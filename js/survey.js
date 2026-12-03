@@ -1,11 +1,11 @@
 import {firebaseConfig} from "./config.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import {getAuth,onAuthStateChanged,signInAnonymously} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {getAuth,onAuthStateChanged,signInAnonymously,signOut} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {getDatabase,ref,set,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);
 let signedUser=null;
 const studentCode=sessionStorage.getItem("sv_access_code")||"";
-onAuthStateChanged(auth,user=>{if(user?.isAnonymous){signedUser=user;}else if(!user){signInAnonymously(auth).catch(()=>location.replace("student.html"));}else{signOut(auth);location.replace("student.html");}});
+onAuthStateChanged(auth,async user=>{try{if(user?.isAnonymous){signedUser=user;}else{signedUser=null;if(user)await signOut(auth);const credential=await signInAnonymously(auth);signedUser=credential.user;}}catch(error){console.error("Student anonymous session error:",error);document.querySelector("#survey-message").textContent="تعذر تجهيز جلسة المشاركة. حدّث الصفحة وحاول مرة أخرى.";}});
 if(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(studentCode))location.replace("student.html");
 const qs=[
 ["هل تعرف الدور الأساسي للاتحادات الطلابية داخل المدرسة؟","Do you understand the main role of student unions at school?",["أعرفه جيدًا","لدي معرفة متوسطة","سمعت عنها فقط","لا أعرف"],["Very well","To some extent","I have only heard of them","Not at all"]],
@@ -56,8 +56,12 @@ document.querySelector("#survey-form").addEventListener("submit",async e=>{
  msg.textContent=en?"Submitting…":"جارٍ الإرسال…";
  try{
   await set(ref(db,"responses/"+studentCode),{code:studentCode,answers,submittedAt:serverTimestamp(),surveyVersion:"2026-2027-v1"});
-  msg.textContent=en?"Response received. This access code can only be used once.":"تم استلام إجابتك بنجاح. رقم الدخول ده اتستخدم ومش هيقبل إرسال مرة تانية.";
-  document.querySelectorAll("#survey-form input,#survey-form textarea,#survey-form button").forEach(x=>x.disabled=true);
+  msg.textContent=en?"Your response was received successfully.":"تم استلام إجابتك بنجاح.";
+  const surveyForm=document.querySelector("#survey-form");surveyForm.hidden=true;
+  const thanks=document.createElement("section");thanks.className="form-card";
+  const heading=document.createElement("h2");heading.textContent=en?"Thank you for participating!":"شكرًا لمشاركتك!";
+  const note=document.createElement("p");note.textContent=en?"Your answers have been sent successfully. You may now close this page.":"تم إرسال إجاباتك ورقم الدخول الخاص بك إلى إدارة الدراسة بنجاح. نقدر وقتك ومشاركتك، ويمكنك الآن إغلاق الصفحة.";
+  thanks.append(heading,note);document.querySelector(".survey-shell").append(thanks);
   sessionStorage.removeItem("sv_access_code");
  }catch(err){
   if(btn)btn.disabled=false;
