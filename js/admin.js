@@ -102,8 +102,7 @@ document.querySelector("#generate-codes").addEventListener("click",async()=>{
  btn.disabled=true;document.querySelector("#codes-message").textContent="جارٍ إنشاء الأرقام…";
  try{
   const fresh=[];while(fresh.length<count){const c=makeCode();if(!allCodes[c]&&!fresh.includes(c))fresh.push(c);}
-  const updates={};fresh.forEach(c=>updates[c]=true);
-  await set(ref(db,"accessCodes"),{...allCodes,...updates});
+  await Promise.all(fresh.map(c=>set(ref(db,"accessCodes/"+c),true)));
   document.querySelector("#codes-message").textContent="تم إنشاء "+fresh.length+" رقم دخول وحفظها في Firebase. نزّل القائمة ووزّع كل رقم على طالب واحد.";
   await loadDashboard();
  }catch(e){document.querySelector("#codes-message").textContent="فشل إنشاء الأرقام. تأكد من نشر قواعد Firebase الصحيحة.";}
