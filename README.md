@@ -1,33 +1,33 @@
-# STUDENT VOICE | صوت الطالب
+# STUDENT VOICE — Firebase Spark setup
 
-Bilingual Arabic/English field-study website for the 2026–2027 academic year.
+## Architecture
+- GitHub Pages hosts the static website.
+- Firebase Authentication (Email/Password) authenticates each participant.
+- Realtime Database stores one response under `responses/{auth.uid}`.
+- Realtime Database rules deny public access, allow only the configured admin UID to read responses, and allow each student UID to create its response once.
+- No Cloud Functions, Cloudflare, or Blaze plan is used.
 
-**Official research theme:** «الاتحادات الطلابية وطالب عالمي متجذر»  
-**School:** مدرسة المهندس صدقي سليمان الثانوية بنين  
-**Brand credit:** Powered by ATPLUSX1
+## Create participant accounts and access codes (run on your own computer)
+1. Install Node.js LTS.
+2. In Firebase Console, open Project settings → Service accounts → Generate new private key. Download the JSON file.
+3. Put that file in this project folder and rename it exactly `service-account.json`. Never upload or share it.
+4. Open a terminal in this folder and run:
+   ```sh
+   npm install
+   npm run create-codes -- 500
+   ```
+5. The script creates 500 Email/Password Auth users and writes their 20-character access codes to `student-codes.csv`. Distribute one code to each verified student and keep the CSV private.
+6. The student enters the code at the Student Portal. The code is used as the account's email-derived login and password. A successful submission is permanently limited to one response per Firebase Auth UID by database rules.
 
-## Frontend features
-- Arabic/English language switch on all pages; selection is remembered in the browser.
-- Responsive landing page, student access page, and 20-question bilingual survey.
-- Admin sign-in screen and dashboard sections: overview, response log, access-code management, reports, and study settings.
-- GitHub Actions workflow for GitHub Pages deployment.
+## Publish database rules
+1. Open Firebase Console → Realtime Database → Rules.
+2. Replace the editor contents with the complete contents of `database.rules.json`.
+3. Review the admin UID in the rules. It must match the intended administrator account.
+4. Click Publish only after verifying the UID and taking a copy of the existing rules.
 
-## Important backend status
-The frontend dashboard is built, but real code verification, response storage, live statistics, response exports, and code generation are **not active yet**. The API base URL in `js/config.js` is intentionally blank. The dashboard shows placeholders instead of fabricated results.
-
-Before collecting real responses, implement and deploy a trusted server API that:
-- Verifies one-time access codes server-side, stores only hashes, and consumes each code atomically.
-- Saves anonymous survey answers separately from access-code/eligibility records.
-- Verifies Firebase ID tokens and an explicit admin allowlist/custom claim for every admin endpoint.
-- Provides `GET /admin/dashboard`, `POST /admin/codes`, `POST /student/verify`, and `POST /student/submit`.
-- Applies rate limiting/App Check and validates every request.
-- Keeps Firebase Admin SDK credentials and service-account keys off the client and out of GitHub.
-
-## Firebase web configuration
-The Firebase Web app config is in `js/config.js`. These browser configuration values are not a substitute for database rules or server authorization. Never commit service-account JSON, Admin SDK private keys, or passwords.
-
-## GitHub Pages
-In repository Settings → Pages → Build and deployment, select **GitHub Actions**. The workflow deploys the repository root on pushes to `main`.
-
-## Research integrity and privacy
-Obtain school approval and any required parent/guardian consent. Do not collect names or phone numbers in survey answers. Do not report invented sample sizes or results. A code distributed by a school coordinator is an eligibility check, not cryptographic proof of who physically submitted the form.
+## Important limits
+- This prevents a single provisioned account from submitting more than once. It cannot prove that one human has not obtained multiple codes.
+- The response record is keyed by Firebase Auth UID, so it is pseudonymous, not fully anonymous to an administrator who can correlate accounts.
+- Anyone with a valid code can use it; distribute codes privately and do not post the CSV publicly.
+- Never commit `service-account.json` or `student-codes.csv`. Both are ignored by `.gitignore`.
+- Do not enable public database reads or writes.
