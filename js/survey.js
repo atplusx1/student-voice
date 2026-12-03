@@ -52,7 +52,7 @@ document.querySelector("#survey-form").addEventListener("submit",async e=>{
   if(en&&picked){const j=qs[i][3].indexOf(picked);if(j>=0)value=qs[i][2][j];}
   answers[name]=value;
  }
- const btn=document.querySelector('#survey-form button[type="submit"]');btn.disabled=true;
+ const btn=document.querySelector("#survey-form button[type=\"submit\"], #survey-form button");btn.disabled=true;
  msg.textContent=en?"Submitting…":"جارٍ الإرسال…";
  try{
   await set(ref(db,"responses/"+studentCode),{code:studentCode,answers,submittedAt:serverTimestamp(),surveyVersion:"2026-2027-v1"});
