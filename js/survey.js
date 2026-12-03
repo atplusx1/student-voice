@@ -52,7 +52,7 @@ document.querySelector("#survey-form").addEventListener("submit",async e=>{
   if(en&&picked){const j=qs[i][3].indexOf(picked);if(j>=0)value=qs[i][2][j];}
   answers[name]=value;
  }
- const btn=document.querySelector("#survey-form button[type=\"submit\"], #survey-form button");btn.disabled=true;
+ const btn=document.querySelector("#survey-form button[type=\"submit\"], #survey-form button");if(btn)btn.disabled=true;
  msg.textContent=en?"Submitting…":"جارٍ الإرسال…";
  try{
   await set(ref(db,"responses/"+studentCode),{code:studentCode,answers,submittedAt:serverTimestamp(),surveyVersion:"2026-2027-v1"});
@@ -60,7 +60,7 @@ document.querySelector("#survey-form").addEventListener("submit",async e=>{
   document.querySelectorAll("#survey-form input,#survey-form textarea,#survey-form button").forEach(x=>x.disabled=true);
   sessionStorage.removeItem("sv_access_code");
  }catch(err){
-  btn.disabled=false;
+  if(btn)btn.disabled=false;
   msg.textContent=en?"Submission denied. This account may already have submitted.":"تم رفض الإرسال. ربما أرسل هذا الحساب مشاركته بالفعل.";
  }
 });
