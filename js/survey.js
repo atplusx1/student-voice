@@ -6,7 +6,7 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);
 let signedUser=null;
 const studentCode=sessionStorage.getItem("sv_access_code")||"";
 onAuthStateChanged(auth,user=>{if(user?.isAnonymous){signedUser=user;}else if(!user){signInAnonymously(auth).catch(()=>location.replace("student.html"));}else{signOut(auth);location.replace("student.html");}});
-if(!/^[A-Z2-9]{20}$/.test(studentCode))location.replace("student.html");
+if(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(studentCode))location.replace("student.html");
 const qs=[
 ["هل تعرف الدور الأساسي للاتحادات الطلابية داخل المدرسة؟","Do you understand the main role of student unions at school?",["أعرفه جيدًا","لدي معرفة متوسطة","سمعت عنها فقط","لا أعرف"],["Very well","To some extent","I have only heard of them","Not at all"]],
 ["هل سبق لك المشاركة في نشاط نظمه اتحاد الطلاب؟","Have you ever participated in an activity organized by the student union?",["نعم، أكثر من مرة","نعم، مرة واحدة","لا، لكن أرغب","لا"],["Yes, more than once","Yes, once","No, but I would like to","No"]],
