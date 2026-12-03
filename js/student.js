@@ -10,17 +10,38 @@ const say=(ar,en)=>{msg.textContent=document.documentElement.lang==="en"?en:ar;}
 form.addEventListener("submit",async e=>{
  e.preventDefault();
  const code=document.querySelector("#access-code").value.trim().toUpperCase();
- if(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(code)){say("رقم الدخول غير صحيح. راجع مسؤول الدراسة.","Invalid access code.");return;}
+ if(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(code)){say("رقم الدخول يجب أن يتكون من 20 حرفًا/رقمًا. راجع الرمز الذي استلمته.","The access code must contain exactly 20 valid characters.");return;}
  const btn=form.querySelector('button[type="submit"]');btn.disabled=true;
  say("جارٍ التحقق من رقم الدخول…","Checking access code…");
  try{
-  await signInAnonymously(auth);
+  // Students use temporary anonymous Firebase authentication; no student account is created.
+  if(!auth.currentUser) await signInAnonymously(auth);
   const snap=await get(ref(db,"accessCodes/"+code));
-  if(snap.val()!==true)throw new Error("INVALID_CODE");
+  if(snap.val()!==true)throw new Error("STUDENT_VOICE_INVALID_CODE");
   sessionStorage.setItem("sv_access_code",code);
   location.href="survey.html";
  }catch(err){
-  say("رقم الدخول غير صحيح أو لم يتم تفعيله. راجع مسؤول الدراسة.","This code is invalid or has not been activated.");
+  console.error("STUDENT VOICE access error:",err);
+  const codeErr=String(err?.code||"");
+  let ar="تعذر التحقق من الرمز. ";
+  let en="Could not verify the access code. ";
+  if(codeErr==="auth/operation-not-allowed"){
+   ar+="يجب تفعيل تسجيل الدخول المجهول (Anonymous) من Firebase Authentication.";
+   en+="Enable Anonymous sign-in in Firebase Authentication.";
+  }else if(codeErr==="PERMISSION_DENIED"||codeErr==="database/permission-denied"){
+   ar+="Firebase رفض القراءة. راجع نشر قواعد Realtime Database وصلاحية قراءة accessCodes/$code.";
+   en+="Firebase denied the database read. Check the published Realtime Database rules for accessCodes/$code.";
+  }else if(err?.message==="STUDENT_VOICE_INVALID_CODE"){
+   ar+="الرقم غير موجود أو غير مفعّل أو سبق استخدامه. راجع مسؤول الدراسة.";
+   en+="The code does not exist, is inactive, or has already been used.";
+  }else if(codeErr.startsWith("auth/")){
+   ar+="خطأ مصادقة Firebase: "+codeErr;
+   en+="Firebase authentication error: "+codeErr;
+  }else{
+   ar+="خطأ تقني ("+(codeErr||err?.message||"UNKNOWN_ERROR")+"). افتح Console لمعرفة التفاصيل.";
+   en+="Technical error ("+(codeErr||err?.message||"UNKNOWN_ERROR")+"). Check the browser console for details.";
+  }
+  say(ar,en);
   btn.disabled=false;
  }
 });
