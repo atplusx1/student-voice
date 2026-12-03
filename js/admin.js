@@ -119,4 +119,4 @@ const reportButton=$("#download-report");if(reportButton)reportButton.addEventLi
  downloadCsv("student-voice-responses-report.csv",lines);
 });
 window.addEventListener("sv-language-change",()=>{if(lastData)render(lastData);});
-(async()=>{try{await signOut(auth);}catch(e){console.warn("Initial sign out:",e);}showGate();})();
+try{await signOut(auth);}catch(e){console.warn("Initial sign out:",e);}showGate();
