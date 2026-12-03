@@ -10,7 +10,7 @@ const say=(ar,en)=>{msg.textContent=document.documentElement.lang==="en"?en:ar;}
 form.addEventListener("submit",async e=>{
  e.preventDefault();
  const code=document.querySelector("#access-code").value.trim().toUpperCase();
- if(!/^[A-Z2-9]{20}$/.test(code)){say("رقم الدخول غير صحيح. راجع مسؤول الدراسة.","Invalid access code.");return;}
+ if(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(code)){say("رقم الدخول غير صحيح. راجع مسؤول الدراسة.","Invalid access code.");return;}
  const btn=form.querySelector('button[type="submit"]');btn.disabled=true;
  say("جارٍ التحقق من رقم الدخول…","Checking access code…");
  try{
