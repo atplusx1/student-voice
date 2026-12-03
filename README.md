@@ -1,30 +1,33 @@
 # STUDENT VOICE | صوت الطالب
 
-موقع الدراسة الميدانية للعام الدراسي 2026–2027 حول **«الاتحادات الطلابية وطالب عالمي متجذر»**.
+Bilingual Arabic/English field-study website for the 2026–2027 academic year.
 
-المدرسة: مدرسة المهندس صدقي سليمان الثانوية بنين.
+**Official research theme:** «الاتحادات الطلابية وطالب عالمي متجذر»  
+**School:** مدرسة المهندس صدقي سليمان الثانوية بنين  
+**Brand credit:** Powered by ATPLUSX1
 
-## النسخة الأولى
-- صفحة تعريفية بالدراسة.
-- بوابة رمز دخول الطالب.
-- استبيان من 20 سؤالًا.
-- واجهة دخول الإدارة.
-- نشر تلقائي على GitHub Pages.
+## Frontend features
+- Arabic/English language switch on all pages; selection is remembered in the browser.
+- Responsive landing page, student access page, and 20-question bilingual survey.
+- Admin sign-in screen and dashboard sections: overview, response log, access-code management, reports, and study settings.
+- GitHub Actions workflow for GitHub Pages deployment.
 
-**تنبيه:** التحقق من الرموز وحفظ الإجابات وبيانات لوحة الإدارة غير مفعّلة بعد. الواجهة لا تدّعي نجاح التحقق أو الحفظ. يجب إنشاء API آمن على الخادم قبل جمع أي إجابات حقيقية.
+## Important backend status
+The frontend dashboard is built, but real code verification, response storage, live statistics, response exports, and code generation are **not active yet**. The API base URL in `js/config.js` is intentionally blank. The dashboard shows placeholders instead of fabricated results.
 
-## إعداد Firebase
-1. انسخ إعدادات تطبيق Firebase Web إلى js/config.js.
-2. فعّل Email/Password لحسابات الإدارة فقط.
-3. لا تضع Service Account JSON أو Admin SDK أو كلمات مرور أو مفاتيح خاصة في المستودع.
+Before collecting real responses, implement and deploy a trusted server API that:
+- Verifies one-time access codes server-side, stores only hashes, and consumes each code atomically.
+- Saves anonymous survey answers separately from access-code/eligibility records.
+- Verifies Firebase ID tokens and an explicit admin allowlist/custom claim for every admin endpoint.
+- Provides `GET /admin/dashboard`, `POST /admin/codes`, `POST /student/verify`, and `POST /student/submit`.
+- Applies rate limiting/App Check and validates every request.
+- Keeps Firebase Admin SDK credentials and service-account keys off the client and out of GitHub.
 
-## النشر
-من Settings ثم Pages ثم Build and deployment اختر GitHub Actions. بعد نجاح Workflow سيظهر رابط الموقع في Settings ثم Pages.
+## Firebase web configuration
+The Firebase Web app config is in `js/config.js`. These browser configuration values are not a substitute for database rules or server authorization. Never commit service-account JSON, Admin SDK private keys, or passwords.
 
-## متطلبات الإطلاق
-- خدمة خادمية للتحقق من رمز أحادي الاستخدام وتخزين hash فقط.
-- استهلاك الرمز وحفظ الإجابة خادميًا لمنع التكرار والسباق.
-- التحقق من صلاحيات الإدارة على الخادم.
-- فصل سجل التحقق عن الإجابات.
-- قواعد Firebase مقفولة افتراضيًا واختبار الحماية قبل الإطلاق.
-- مراجعة موافقة المدرسة وإجراءات الخصوصية.
+## GitHub Pages
+In repository Settings → Pages → Build and deployment, select **GitHub Actions**. The workflow deploys the repository root on pushes to `main`.
+
+## Research integrity and privacy
+Obtain school approval and any required parent/guardian consent. Do not collect names or phone numbers in survey answers. Do not report invented sample sizes or results. A code distributed by a school coordinator is an eligibility check, not cryptographic proof of who physically submitted the form.
