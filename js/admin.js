@@ -1,0 +1,7 @@
+import {firebaseConfig} from "./config.js";
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+const ready=firebaseConfig.apiKey&&!firebaseConfig.apiKey.startsWith("REPLACE_")&&firebaseConfig.projectId&&!firebaseConfig.projectId.startsWith("REPLACE_");
+const form=document.querySelector("#admin-login"),msg=document.querySelector("#admin-message"),panel=document.querySelector("#admin-panel");let auth=null;
+if(ready){auth=getAuth(initializeApp(firebaseConfig));onAuthStateChanged(auth,user=>{form.hidden=!!user;panel.hidden=!user;});}else{msg.textContent="أضف إعدادات Firebase Web داخل js/config.js لتفعيل دخول الإدارة."}
+form.addEventListener("submit",async e=>{e.preventDefault();if(!auth){msg.textContent="إعدادات Firebase غير مكتملة.";return;}msg.textContent="جارٍ تسجيل الدخول…";try{await signInWithEmailAndPassword(auth,document.querySelector("#email").value,document.querySelector("#password").value);msg.textContent="تم تسجيل الدخول. بيانات الإدارة تنتظر إعداد واجهة الخادم الآمنة.";}catch(_){msg.textContent="تعذر تسجيل الدخول. راجع بيانات الحساب وإعدادات Firebase.";}});document.querySelector("#logout").addEventListener("click",()=>auth&&signOut(auth));
