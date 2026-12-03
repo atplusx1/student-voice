@@ -1,11 +1,23 @@
 import {firebaseConfig} from "./config.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import {getAuth,onAuthStateChanged,signInAnonymously,signOut} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {getAuth,signInAnonymously,signOut} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {getDatabase,ref,set,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);
 let signedUser=null;
 const studentCode=sessionStorage.getItem("sv_access_code")||"";
-onAuthStateChanged(auth,async user=>{try{if(user?.isAnonymous){signedUser=user;}else{signedUser=null;if(user)await signOut(auth);const credential=await signInAnonymously(auth);signedUser=credential.user;}}catch(error){console.error("Student anonymous session error:",error);document.querySelector("#survey-message").textContent="تعذر تجهيز جلسة المشاركة. حدّث الصفحة وحاول مرة أخرى.";}});
+const submitButton=document.querySelector('#survey-form button[type="submit"]');
+const sessionReady=(async()=>{
+ try{
+  if(auth.currentUser&&!auth.currentUser.isAnonymous)await signOut(auth);
+  if(!auth.currentUser)await signInAnonymously(auth);
+  signedUser=auth.currentUser;
+  if(!signedUser?.isAnonymous)throw new Error("Anonymous session unavailable");
+ }catch(error){
+  console.error("Student anonymous session error:",error);
+  document.querySelector("#survey-message").textContent="تعذر تجهيز جلسة المشاركة. حدّث الصفحة وحاول مرة أخرى.";
+  throw error;
+ }
+})();
 if(!/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{20}$/.test(studentCode))location.replace("student.html");
 const qs=[
 ["هل تعرف الدور الأساسي للاتحادات الطلابية داخل المدرسة؟","Do you understand the main role of student unions at school?",["أعرفه جيدًا","لدي معرفة متوسطة","سمعت عنها فقط","لا أعرف"],["Very well","To some extent","I have only heard of them","Not at all"]],
@@ -30,20 +42,21 @@ const qs=[
 ["ما اقتراحك لتطوير دور الاتحادات الطلابية في إعداد طالب عالمي متجذر؟","What is your suggestion for developing student unions to prepare globally minded students rooted in their identity?",null,null]
 ];
 const host=document.querySelector("#questions");
-function render(){
+function render(preserve=true){
  const en=document.documentElement.lang==="en",saved={};
- qs.forEach((q,i)=>{saved[i]=document.querySelector('input[name="q'+(i+1)+'"]:checked')?.value||document.querySelector('[name="q'+(i+1)+'"]')?.value||"";});
+ if(preserve)qs.forEach((q,i)=>{saved[i]=document.querySelector('input[name="q'+(i+1)+'"]:checked')?.value||document.querySelector('[name="q'+(i+1)+'"]')?.value||"";});
  host.innerHTML="";
- qs.forEach((q,i)=>{const box=document.createElement("section");box.className="question";const title=document.createElement("div");title.className="qtitle";title.textContent=(i+1)+". "+(en?q[1]:q[0]);box.append(title);if(q[2]){const opts=document.createElement("div");opts.className="options";(en?q[3]:q[2]).forEach((v,j)=>{const l=document.createElement("label");l.className="option";const inp=document.createElement("input");inp.type="radio";inp.name="q"+(i+1);inp.value=v;inp.required=true;inp.checked=saved[i]===v||(en&&saved[i]===q[2][j])||(!en&&saved[i]===q[3][j]);inp.addEventListener("change",progress);l.append(inp,document.createTextNode(v));opts.append(l);});box.append(opts);}else{const t=document.createElement("textarea");t.className="answer-textarea";t.name="q20";t.rows=4;t.maxLength=700;t.placeholder=en?"Write your suggestion (optional)…":"اكتب اقتراحك (اختياري)…";t.value=saved[i];t.addEventListener("input",progress);box.append(t);}host.append(box);});
+ qs.forEach((q,i)=>{const box=document.createElement("section");box.className="question";const title=document.createElement("div");title.className="qtitle";title.textContent=(i+1)+". "+(en?q[1]:q[0]);box.append(title);if(q[2]){const opts=document.createElement("div");opts.className="options";(en?q[3]:q[2]).forEach((v,j)=>{const l=document.createElement("label");l.className="option";const inp=document.createElement("input");inp.type="radio";inp.name="q"+(i+1);inp.value=v;inp.required=true;inp.checked=preserve&&(saved[i]===v||(en&&saved[i]===q[2][j])||(!en&&saved[i]===q[3][j]));inp.addEventListener("change",progress);l.append(inp,document.createTextNode(v));opts.append(l);});box.append(opts);}else{const t=document.createElement("textarea");t.className="answer-textarea";t.name="q20";t.rows=4;t.maxLength=700;t.placeholder=en?"Write your suggestion (optional)…":"اكتب اقتراحك (اختياري)…";t.value=saved[i];t.addEventListener("input",progress);box.append(t);}host.append(box);});
  progress();
 }
 function progress(){let n=0;qs.forEach((q,i)=>{const name="q"+(i+1);if(document.querySelector('input[name="'+name+'"]:checked')||(document.querySelector('[name="'+name+'"]')?.value||"").trim())n++;});const en=document.documentElement.lang==="en";document.querySelector("#progress-count").textContent=en?n+" of 20 questions":n+" من 20 سؤالًا";document.querySelector("#progress-bar").style.width=(n/20*100)+"%";}
-window.addEventListener("sv-language-change",render);render();
+window.addEventListener("sv-language-change",()=>render(true));render(false);
 document.querySelector("#clear-answers").addEventListener("click",()=>{document.querySelector("#survey-form").reset();progress();document.querySelector("#survey-message").textContent=document.documentElement.lang==="en"?"Answers cleared from this page.":"تم مسح الإجابات من هذه الصفحة."});
 document.querySelector("#survey-form").addEventListener("submit",async e=>{
  e.preventDefault();
  const msg=document.querySelector("#survey-message"),en=document.documentElement.lang==="en";
- if(!signedUser){msg.textContent=en?"Please wait while access is verified.":"انتظر لحظة حتى يتم التحقق من الدخول.";return;}
+ try{await sessionReady;}catch(error){msg.textContent="تعذر الاتصال الآمن. أعد تحميل الصفحة وحاول مرة أخرى.";return;}
+ if(!signedUser){msg.textContent=en?"Secure session is not ready.":"لم تجهز جلسة المشاركة بعد. أعد المحاولة.";return;}
  const answers={};
  for(let i=0;i<20;i++){
   const name="q"+(i+1),picked=document.querySelector('input[name="'+name+'"]:checked')?.value;
@@ -65,6 +78,7 @@ document.querySelector("#survey-form").addEventListener("submit",async e=>{
   sessionStorage.removeItem("sv_access_code");
  }catch(err){
   if(btn)btn.disabled=false;
-  msg.textContent=en?"Submission denied. This account may already have submitted.":"تم رفض الإرسال. ربما أرسل هذا الحساب مشاركته بالفعل.";
+  console.error("Survey submission failed:",err);
+  msg.textContent=en?"This code is invalid, expired, or already used. Please contact the study administrator.":"رقم الدخول غير صالح أو مستخدم من قبل. تواصل مع مسؤول الدراسة للحصول على رقم جديد.";
  }
 });
