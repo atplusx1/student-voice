@@ -1,6 +1,6 @@
 import {firebaseConfig} from "./config.js";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import {getAuth,onAuthStateChanged,signOut,signInAnonymously} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {getAuth,onAuthStateChanged,signInAnonymously} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import {getDatabase,ref,set,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getDatabase(app);
 let signedUser=null;
@@ -58,7 +58,6 @@ document.querySelector("#survey-form").addEventListener("submit",async e=>{
   await set(ref(db,"responses/"+studentCode),{code:studentCode,answers,submittedAt:serverTimestamp(),surveyVersion:"2026-2027-v1"});
   msg.textContent=en?"Response received. This access code can only be used once.":"تم استلام إجابتك بنجاح. رقم الدخول ده اتستخدم ومش هيقبل إرسال مرة تانية.";
   document.querySelectorAll("#survey-form input,#survey-form textarea,#survey-form button").forEach(x=>x.disabled=true);
-  await signOut(auth);
   sessionStorage.removeItem("sv_access_code");
  }catch(err){
   btn.disabled=false;
